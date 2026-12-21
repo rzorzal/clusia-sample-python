@@ -30,6 +30,15 @@ class DbTest(unittest.TestCase):
         self.assertEqual(db.get_comment(self.conn, comment["id"])["body"], "Nice")
         self.assertEqual(db.get_post(self.conn, post["id"])["comment_count"], 1)
 
+    def test_comment_ids_for_post(self):
+        a = db.create_post(self.conn, "A", "x", "ana")
+        b = db.create_post(self.conn, "B", "x", "ana")
+        first = db.create_comment(self.conn, a["id"], "bo", "1")
+        db.create_comment(self.conn, b["id"], "bo", "other post")
+        second = db.create_comment(self.conn, a["id"], "cy", "2")
+        self.assertEqual(db.comment_ids_for_post(self.conn, a["id"]), [first["id"], second["id"]])
+        self.assertEqual(db.comment_ids_for_post(self.conn, 999), [])
+
     def test_list_posts_newest_first(self):
         for i in range(3):
             db.create_post(self.conn, f"t{i}", "b", "a")

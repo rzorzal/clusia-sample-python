@@ -29,6 +29,18 @@ def _int_param(query, name, default, lo, hi):
     return value
 
 
+INCLUDABLE = {"comments"}
+
+
+def _include_param(query):
+    """Parse ?include=a,b into a set, rejecting names we do not know."""
+    names = {n.strip() for raw in query.get("include", []) for n in raw.split(",") if n.strip()}
+    unknown = names - INCLUDABLE
+    if unknown:
+        raise HTTPError(HTTPStatus.BAD_REQUEST, f"cannot include: {', '.join(sorted(unknown))}")
+    return names
+
+
 def _require_text(payload, field, max_len):
     value = payload.get(field)
     if not isinstance(value, str) or not value.strip():
@@ -129,9 +141,13 @@ class Handler(BaseHTTPRequestHandler):
         return HTTPStatus.CREATED, post
 
     def get_post(self, conn, post_id):
+        include = _include_param(self.query)
         post = db.get_post(conn, int(post_id))
         if post is None:
             raise HTTPError(HTTPStatus.NOT_FOUND, "post not found")
+        if "comments" in include:
+            # Same shape as the body of POST /posts/{id}/comments, oldest first.
+            post["comments"] = [db.get_comment(conn, cid) for cid in db.comment_ids_for_post(conn, post["id"])]
         return HTTPStatus.OK, post
 
     def create_comment(self, conn, post_id):

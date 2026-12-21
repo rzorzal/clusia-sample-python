@@ -104,6 +104,11 @@ def get_comment(conn, comment_id):
     return _comment(row) if row else None
 
 
+def comment_ids_for_post(conn, post_id):
+    rows = conn.execute("SELECT id FROM comments WHERE post_id = ? ORDER BY id", (post_id,)).fetchall()
+    return [r["id"] for r in rows]
+
+
 def create_comment(conn, post_id, author, body):
     cur = conn.execute(
         "INSERT INTO comments (post_id, author, body, created_at) VALUES (?, ?, ?, ?)",
