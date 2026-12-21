@@ -48,6 +48,23 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(post["title"], "Post 1")
         self.assertEqual(post["comment_count"], 4)
 
+    def test_get_post_without_include_has_no_comments(self):
+        self.assertNotIn("comments", self.request("GET", "/posts/1")[1])
+
+    def test_get_post_include_comments(self):
+        status, post = self.request("GET", "/posts/2?include=comments")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(post["comments"]), post["comment_count"])
+        self.assertTrue(all(c["post_id"] == 2 for c in post["comments"]))
+        ids = [c["id"] for c in post["comments"]]
+        self.assertEqual(ids, sorted(ids))
+        self.assertEqual(set(post["comments"][0]), {"id", "post_id", "author", "body", "created_at"})
+
+    def test_get_post_include_unknown(self):
+        status, body = self.request("GET", "/posts/1?include=comments,author")
+        self.assertEqual(status, 400)
+        self.assertIn("author", body["error"])
+
     def test_missing_post(self):
         self.assertEqual(self.request("GET", "/posts/999")[0], 404)
 
